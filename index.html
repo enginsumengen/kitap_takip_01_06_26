@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Okuma Grubu Takip Panosu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SortableJS (Sürükle Bırak için) -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                    colors: {
+                        primary: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b' },
+                        secondary: { 50: '#fdf4ff', 500: '#d946ef', 600: '#c026d3' },
+                        chart: { 1: '#10b981', 2: '#3b82f6', 3: '#f59e0b', 4: '#ef4444', 5: '#8b5cf6' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f4f7f6; }
+        .glass-card {
+            background: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .progress-bar-striped {
+            background-image: linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
+            background-size: 1rem 1rem;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-white shadow-sm sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-primary-100 text-primary-600 p-2 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight">Okuma Grubu Panosu</h1>
+            </div>
+            
+            <div id="navActions" class="flex gap-2">
+                <button onclick="window.setView('dashboard')" id="backBtn" class="hidden text-sm font-medium text-slate-600 hover:text-primary-600 flex items-center gap-2 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    <span class="hidden sm:inline">Panoya Dön</span>
+                </button>
+                <button onclick="window.setView('reports')" class="text-slate-500 hover:text-primary-600 p-2 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors" title="Raporlar ve Analiz">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                </button>
+                <button onclick="window.openArchiveModal()" class="text-slate-500 hover:text-primary-600 p-2 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors" title="Geçmiş Günler (Arşiv)">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                </button>
+                <button onclick="window.openSettingsModal()" class="text-slate-500 hover:text-primary-600 p-2 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors" title="Sistem Ayarları">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK ALANI -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full" id="mainContainer">
+        
+        <!-- Yükleniyor veya Hata Ekranı -->
+        <div id="loadingState" class="flex flex-col items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mb-4"></div>
+            <p class="text-slate-500 font-medium" id="loadingText">Veriler senkronize ediliyor...</p>
+        </div>
+
+        <!-- 1. GÖRÜNÜM: DASHBOARD -->
+        <div id="viewDashboard" class="hidden space-y-8">
+            
+            <!-- Karşılama (Hero) Alanı -->
+            <div class="glass-card overflow-hidden relative bg-gradient-to-br from-primary-900 via-primary-800 to-primary-600 text-white p-8 md:p-12 shadow-xl border-none">
+                <div class="relative z-10 max-w-3xl">
+                    <div class="inline-block px-3 py-1 bg-white/20 rounded-full text-sm font-medium mb-4 backdrop-blur-sm border border-white/20" id="heroTargetDisplay">
+                        ✨ Günlük Hedef: 15 Sayfa
+                    </div>
+                    <h2 class="text-3xl md:text-5xl font-extrabold mb-5 leading-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-primary-100">
+                        Her Sayfada Yeni Bir Dünya Keşfedin.
+                    </h2>
+                    <p class="text-primary-50 text-lg mb-8 leading-relaxed">
+                        "Okumak, bir insanın zihnini başka birinin zihniyle değiştirmesidir." Ekip olarak bu güne kadar toplam <span id="heroTotalPages" class="font-bold text-white bg-primary-500/50 px-2 py-0.5 rounded-lg shadow-inner">0</span> sayfa okuduk.
+                    </p>
+                    <div class="flex gap-4">
+                        <button onclick="window.showModal('memberModal')" class="bg-white text-primary-900 hover:bg-primary-50 px-6 py-3.5 rounded-xl font-bold transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            Ekibe Yeni Biri Katıldı
+                        </button>
+                    </div>
+                </div>
+                <svg class="absolute -bottom-16 -right-16 w-96 h-96 text-primary-500 opacity-20 transform -rotate-12" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
+            </div>
+
+            <!-- İstatistik & Grafik Satırı -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Özet Kartları -->
+                <div class="lg:col-span-1 space-y-4">
+                    <div class="glass-card p-6 flex items-center justify-between bg-gradient-to-br from-primary-500 to-primary-600 text-white border-none">
+                        <div>
+                            <p class="text-primary-100 text-sm font-medium mb-1">Toplam Ekip Üyesi</p>
+                            <h2 class="text-4xl font-bold" id="dashTotalMembers">0</h2>
+                        </div>
+                        <svg class="w-12 h-12 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    </div>
+                    <div class="glass-card p-6 flex items-center justify-between">
+                        <div>
+                            <p class="text-slate-500 text-sm font-medium mb-1">Ekipten Okunan Toplam Sayfa</p>
+                            <h2 class="text-3xl font-bold text-slate-800" id="dashTotalPages">0</h2>
+                        </div>
+                        <div class="bg-amber-100 text-amber-600 p-3 rounded-full">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grafik Alanı -->
+                <div class="lg:col-span-2 glass-card p-6 relative">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">Üyelere Göre Toplam Okunan Sayfa Grafiği</h3>
+                    <div class="w-full h-64">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ekip Üyeleri Listesi -->
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-slate-800">Ekip Üyeleri & Günlük İlerleme</h2>
+                </div>
+                
+                <div id="membersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Kişi Kartları JS ile Gelecek -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. GÖRÜNÜM: KİŞİ DETAY -->
+        <div id="viewMemberDetail" class="hidden space-y-6">
+            <!-- Kişi Üst Bilgi -->
+            <div class="glass-card p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 justify-between border-t-4 border-t-primary-500">
+                <div class="flex items-center gap-6">
+                    <div class="w-20 h-20 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 text-3xl font-bold border-4 border-white shadow-md" id="detailAvatar">A</div>
+                    <div>
+                        <h2 class="text-3xl font-bold text-slate-900 flex items-center gap-2">
+                            <span id="detailName">Kişi Adı</span>
+                            <button onclick="window.openEditMemberModal()" class="text-slate-400 hover:text-primary-600 transition-colors p-1" title="İsmi Düzenle">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                            </button>
+                        </h2>
+                        <p class="text-slate-500 mt-1 font-medium">Kişisel Kütüphane ve İlerleme Panosu</p>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <div class="text-center bg-slate-50 px-4 py-2 rounded-lg border border-slate-100">
+                        <p class="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Biten Kitap</p>
+                        <p class="text-2xl font-bold text-slate-800" id="detailStatRead">0</p>
+                    </div>
+                    <div class="text-center bg-slate-50 px-4 py-2 rounded-lg border border-slate-100">
+                        <p class="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Toplam Sayfa</p>
+                        <p class="text-2xl font-bold text-primary-600" id="detailStatPages">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kitaplar Sekmesi -->
+            <div class="flex items-center justify-between mt-8 mb-4">
+                <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    Okuma Listesi
+                </h3>
+                <button onclick="window.showModal('bookModal')" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 shadow-sm shadow-primary-500/30">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Kitap Ekle
+                </button>
+            </div>
+
+            <div class="mb-8">
+                <div class="flex items-center justify-between mb-3 ml-1">
+                    <h4 class="text-sm font-bold text-slate-500 uppercase tracking-wider">Şu An Okudukları</h4>
+                    <span class="text-xs text-slate-400 italic">Yerini değiştirmek için sürükleyin</span>
+                </div>
+                <div id="activeBooksGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <div>
+                <h4 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3 ml-1">Bitirdiği Kitaplar</h4>
+                <div id="readBooksGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </div>
+
+            <div class="glass-card p-6 mt-8">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Kitap Okuma Grafiği
+                </h3>
+                <div class="w-full h-64">
+                    <canvas id="memberChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. GÖRÜNÜM: RAPORLAR VE ANALİZ -->
+        <div id="viewReports" class="hidden space-y-6">
+            <div class="glass-card p-6 md:p-8 bg-gradient-to-r from-slate-900 to-slate-800 text-white border-none relative overflow-hidden">
+                <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <div class="flex items-center gap-4 mb-2">
+                            <h2 class="text-3xl font-bold">Arşiv Analizi ve Raporlar</h2>
+                            <select id="reportTimeFilter" onchange="window.renderReports()" class="bg-white/10 text-white text-sm border border-white/20 rounded-lg px-3 py-1.5 outline-none focus:ring-2 focus:ring-primary-500 backdrop-blur-md cursor-pointer">
+                                <option value="all" class="text-slate-800">Tüm Zamanlar</option>
+                                <option value="daily" class="text-slate-800">Günlük (Bugün/Son)</option>
+                                <option value="weekly" class="text-slate-800">Haftalık (Son 7 Gün)</option>
+                                <option value="monthly" class="text-slate-800">Aylık (Son 30 Gün)</option>
+                                <option value="yearly" class="text-slate-800">Yıllık (Bu Yıl)</option>
+                            </select>
+                        </div>
+                        <p class="text-slate-400 text-sm">Geçmiş günlerdeki okuma verileriniz üzerinden ekip performansı.</p>
+                    </div>
+                    <div class="bg-white/10 p-4 rounded-xl border border-white/20 text-center min-w-[150px] backdrop-blur-md">
+                        <p class="text-xs text-slate-300 uppercase font-bold tracking-widest mb-1">En Çok Okuyan</p>
+                        <p class="text-2xl font-extrabold text-primary-400" id="reportLeaderName">-</p>
+                    </div>
+                </div>
+                <svg class="absolute -top-10 -right-10 w-64 h-64 text-white opacity-5 transform rotate-12" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+            </div>
+
+            <!-- Rapor Özet Kartları -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card p-5 flex items-center gap-4">
+                    <div class="bg-blue-100 text-blue-600 p-3 rounded-xl"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase font-bold">Arşivlenen Gün</p>
+                        <p class="text-2xl font-bold text-slate-800" id="reportTotalDays">0</p>
+                    </div>
+                </div>
+                <div class="glass-card p-5 flex items-center gap-4">
+                    <div class="bg-green-100 text-green-600 p-3 rounded-xl"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg></div>
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase font-bold">Arşivden Okunan Toplam</p>
+                        <p class="text-2xl font-bold text-slate-800" id="reportTotalPages">0</p>
+                    </div>
+                </div>
+                <div class="glass-card p-5 flex items-center gap-4">
+                    <div class="bg-purple-100 text-purple-600 p-3 rounded-xl"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg></div>
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase font-bold">Günlük Ort. Sayfa</p>
+                        <p class="text-2xl font-bold text-slate-800" id="reportAvgPages">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rapor Grafikleri -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="glass-card p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">Kişi Bazlı Toplam Arşiv Performansı</h3>
+                    <div class="w-full h-72">
+                        <canvas id="reportMembersChart"></canvas>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 text-center">Bu grafik sadece arşive atılan günlerdeki sayfa sayılarını toplar.</p>
+                </div>
+                <div class="glass-card p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">Günlük Ekip Okuma Trendi</h3>
+                    <div class="w-full h-72">
+                        <canvas id="reportTrendChart"></canvas>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 text-center">Tarihlere göre ekibin toplam okuduğu sayfa sayısı trendi.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODALLAR -->
+    <!-- Ayarlar Modalı -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Sistem Ayarları
+                </h3>
+                <button onclick="window.closeModal('settingsModal')" class="text-slate-400 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            
+            <div class="space-y-6">
+                <!-- Hedef Ayarı -->
+                <form onsubmit="window.saveGlobalSettings(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Günlük Okuma Hedefi (Sayfa)</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="settingDailyTarget" required min="1" class="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                        <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">Kaydet</button>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">Bu rakam, panodaki herkesin günlük hedefini günceller.</p>
+                </form>
+
+                <!-- Haftayı Sıfırla -->
+                <div class="bg-red-50 p-4 rounded-xl border border-red-100">
+                    <h4 class="text-sm font-bold text-red-800 mb-1">Manuel Arşivleme (Gün Sonu)</h4>
+                    <p class="text-xs text-red-600 mb-3">Sistem <b>öğlen 12:00'de otomatik olarak</b> dünün verilerini arşive atıp sıfırlar. Ancak beklemek istemezseniz buradan manuel olarak da günü bitirip herkesi 0'layabilirsiniz.</p>
+                    <button id="resetDayBtn" onclick="window.confirmResetDay(new Date())" class="w-full bg-red-100 hover:bg-red-200 text-red-700 font-bold py-2.5 rounded-lg transition-colors border border-red-200">
+                        Şimdi Günü Bitir ve Sıfırla
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Arşiv Modalı -->
+    <div id="archiveModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl p-6 max-w-2xl w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200 max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center mb-4 shrink-0">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                    Geçmiş Günler (Arşiv)
+                </h3>
+                <button onclick="window.closeModal('archiveModal')" class="text-slate-400 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div id="archiveContent" class="overflow-y-auto pr-2 space-y-4">
+                <!-- Arşiv kayıtları JS ile gelecek -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Arşiv Düzenleme Modalı -->
+    <div id="editArchiveModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-center justify-center opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Arşivi Düzenle</h3>
+                <button onclick="window.closeModal('editArchiveModal')" class="text-slate-400 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <form id="editArchiveForm" onsubmit="window.saveArchiveEdit(event)" class="space-y-4">
+                <input type="hidden" id="editArchiveId">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Günlük Hedef</label>
+                    <input type="number" id="editArchiveTarget" required min="1" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2 border-b pb-1">Kişi Verileri (Girmeyenler otomatik 0'dır)</label>
+                    <div id="editArchiveMembersList" class="space-y-2 max-h-48 overflow-y-auto p-1">
+                        <!-- Kişiler js ile gelecek -->
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2.5 rounded-lg transition-colors">Arşivi Güncelle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 1. Kişi Ekleme Modalı -->
+    <div id="memberModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Yeni Ekip Üyesi</h3>
+                <button onclick="window.closeModal('memberModal')" class="text-slate-400 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <form onsubmit="window.addMember(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Ad Soyad</label>
+                    <input type="text" id="memberName" required class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all">
+                </div>
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg transition-colors">Kişiyi Ekle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Kitap Ekleme Modalı -->
+    <div id="bookModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Kitap Ekle</h3>
+                <button onclick="window.closeModal('bookModal')" class="text-slate-400 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <form onsubmit="window.addBook(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Kitap Adı</label>
+                    <input type="text" id="newBookTitle" required class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Yazar</label>
+                    <input type="text" id="newBookAuthor" required class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Toplam Sayfa</label>
+                        <input type="number" id="newBookPages" required min="1" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1" title="Kitaba sıfırdan başlamıyorsanız bulunduğunuz sayfayı girin">Mevcut Sayfa</label>
+                        <input type="number" id="newBookCurrentPage" value="0" min="0" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Durum</label>
+                    <select id="newBookStatus" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                        <option value="reading">Şu an okumaya başladı</option>
+                        <option value="read">Önceden bitirdi (Tümünü okudu)</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2.5 rounded-lg transition-colors mt-2">Kütüphaneye Ekle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. İlerleme Güncelleme Modalı -->
+    <div id="progressModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">İlerleme Gir</h3>
+                <button onclick="window.closeModal('progressModal')" class="text-slate-400 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <p class="text-sm text-slate-500 mb-2" id="progressBookName">Kitap Adı</p>
+            <form onsubmit="window.saveProgress(event)" class="space-y-4">
+                <input type="hidden" id="progressBookId">
+                <input type="hidden" id="progressTotalPages">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Şu An Hangi Sayfadasınız?</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="currentReadingPage" required min="0" class="w-full text-lg font-bold px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                        <span class="text-slate-500 font-medium whitespace-nowrap">/ <span id="displayTotalPages">0</span></span>
+                    </div>
+                    <p class="text-[11px] text-amber-600 mt-2 font-medium">Not: Yanlış sayfa girdiyseniz, doğru sayfa sayısını tekrar girerek ilerlemenizi kolayca düzeltebilirsiniz.</p>
+                </div>
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-medium py-2.5 rounded-lg transition-colors mt-2">Kaydet</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Kişi Düzenleme Modalı -->
+    <div id="editMemberModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Kişi Adını Düzenle</h3>
+                <button onclick="window.closeModal('editMemberModal')" class="text-slate-400 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <form onsubmit="window.updateMember(event)" class="space-y-4">
+                <input type="hidden" id="editMemberId">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Yeni Ad Soyad</label>
+                    <input type="text" id="editMemberName" required class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all">
+                </div>
+                <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2.5 rounded-lg transition-colors">Güncelle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. Kitap Düzenleme Modalı -->
+    <div id="editBookModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Kitap Bilgilerini Düzenle</h3>
+                <button onclick="window.closeModal('editBookModal')" class="text-slate-400 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <form onsubmit="window.updateBook(event)" class="space-y-4">
+                <input type="hidden" id="editBookId">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Kitap Adı</label>
+                    <input type="text" id="editBookTitle" required class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Yazar</label>
+                    <input type="text" id="editBookAuthor" required class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Toplam Sayfa</label>
+                        <input type="number" id="editBookPages" required min="1" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Mevcut Sayfa</label>
+                        <input type="number" id="editBookCurrentPage" required min="0" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Durum</label>
+                    <select id="editBookStatus" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none">
+                        <option value="reading">Şu an okuyor</option>
+                        <option value="read">Bitirdi</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2.5 rounded-lg transition-colors mt-2">Güncelle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bildirim Toast -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 z-50">
+        <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span id="toastMsg">İşlem başarılı!</span>
+    </div>
+
+    <!-- Firebase ve Uygulama Mantığı -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- EKİP VERİTABANI (FİREBASE) AYARLARI ---
+        let firebaseConfig = {
+            apiKey: "AIzaSyAhlDjpjrWLE4ahhhcTG5GsoQMCQpogqC8",
+            authDomain: "kitap-takip-24535.firebaseapp.com",
+            projectId: "kitap-takip-24535",
+            storageBucket: "kitap-takip-24535.firebasestorage.app",
+            messagingSenderId: "981522122997",
+            appId: "1:981522122997:web:b0df488b35d239b2051dbc"
+        };
+
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            firebaseConfig = JSON.parse(__firebase_config);
+        }
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-team-app';
+
+        let app, auth, db;
+        let currentUser = null;
+        let globalMembers = [];
+        let globalBooks = [];
+        let globalSettings = { dailyTarget: 15 }; 
+        let globalArchives = []; 
+        let isDataLoaded = false;
+        
+        let currentView = 'dashboard'; 
+        let selectedMemberId = null;
+        let myChart = null; 
+        let memberDetailChart = null; 
+        let repMembersChart = null;
+        let repTrendChart = null;
+        let isLocalMode = false;
+        let sortableInstance = null; 
+
+        // Başlangıç
+        if (Object.keys(firebaseConfig).length > 0) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            initAuth();
+        } else {
+            showFirebaseError("Dosya lokalde çalışıyor. Firebase ayarlarını girin.");
+        }
+
+        window.useLocalMode = function() {
+            isLocalMode = true;
+            globalMembers = JSON.parse(localStorage.getItem('team_members_local')) || [];
+            globalBooks = JSON.parse(localStorage.getItem('team_books_local')) || [];
+            globalSettings = JSON.parse(localStorage.getItem('team_settings_local')) || { dailyTarget: 15 };
+            globalArchives = JSON.parse(localStorage.getItem('team_archives_local')) || [];
+            isDataLoaded = true;
+            checkAutoArchive();
+            renderApp();
+            showToast("Çevrimdışı Mod Aktif!");
+        };
+
+        function saveLocalData() {
+            localStorage.setItem('team_members_local', JSON.stringify(globalMembers));
+            localStorage.setItem('team_books_local', JSON.stringify(globalBooks));
+            localStorage.setItem('team_settings_local', JSON.stringify(globalSettings));
+            localStorage.setItem('team_archives_local', JSON.stringify(globalArchives));
+            renderApp();
+        }
+
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                showFirebaseError("Oturum açılamadı. Authentication > Anonymous aktif mi kontrol edin.");
+            }
+        }
+
+        if(auth) {
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user) {
+                    setupRealtimeListeners();
+                }
+            });
+        }
+
+        function showFirebaseError(errorMsg) {
+            document.getElementById('loadingState').innerHTML = `<div class="text-center p-8 bg-red-50">${errorMsg}<br><button onclick="window.useLocalMode()" class="mt-4 bg-primary-600 text-white px-4 py-2 rounded">Yerel Modda Devam Et</button></div>`;
+        }
+
+        let unsubs = [];
+        function setupRealtimeListeners() {
+            let loadedCount = 0;
+            const checkDone = () => {
+                loadedCount++;
+                if(loadedCount === 4) {
+                    isDataLoaded = true;
+                    checkAutoArchive(); // Veriler geldikten sonra kontrol et
+                    renderApp();
+                }
+            };
+
+            const settingsRef = collection(db, 'artifacts', appId, 'public', 'data', 'settings');
+            unsubs.push(onSnapshot(settingsRef, (snapshot) => {
+                snapshot.forEach(doc => { if(doc.id === 'global') globalSettings = { ...globalSettings, ...doc.data() }; });
+                if(document.getElementById('settingDailyTarget')) document.getElementById('settingDailyTarget').value = globalSettings.dailyTarget;
+                if(isDataLoaded) renderApp(); else checkDone();
+            }));
+
+            const membersRef = collection(db, 'artifacts', appId, 'public', 'data', 'members');
+            unsubs.push(onSnapshot(membersRef, (snapshot) => {
+                globalMembers = []; snapshot.forEach(doc => globalMembers.push({ id: doc.id, ...doc.data() }));
+                if(isDataLoaded) renderApp(); else checkDone();
+            }));
+
+            const booksRef = collection(db, 'artifacts', appId, 'public', 'data', 'books');
+            unsubs.push(onSnapshot(booksRef, (snapshot) => {
+                globalBooks = []; snapshot.forEach(doc => globalBooks.push({ id: doc.id, ...doc.data() }));
+                if(isDataLoaded) renderApp(); else checkDone();
+            }));
+
+            const archivesRef = collection(db, 'artifacts', appId, 'public', 'data', 'archives');
+            unsubs.push(onSnapshot(archivesRef, (snapshot) => {
+                globalArchives = []; snapshot.forEach(doc => globalArchives.push({ id: doc.id, ...doc.data() }));
+                globalArchives.sort((a, b) => b.id.localeCompare(a.id)); 
+                if(isDataLoaded) renderApp(); else checkDone();
+            }));
+        }
+
+        // --- OTOMATİK ARŞİVLEME SİSTEMİ ---
+        // Uygulama yüklendiğinde ve sekme tekrar odaklandığında saati kontrol et
+        document.addEventListener('visibilitychange', () => { if(!document.hidden && isDataLoaded) checkAutoArchive(); });
+        setInterval(() => { if(isDataLoaded) checkAutoArchive(); }, 60000); // Her dakika kontrol et
+
+        async function checkAutoArchive() {
+            const now = new Date();
+            // "Dün" objesini gece yarısı (00:00) yapalım ki tarih kıyaslamalarında hata olmasın.
+            const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+            const yesterdayStr = yesterday.getFullYear() + "-" + String(yesterday.getMonth()+1).padStart(2, '0') + "-" + String(yesterday.getDate()).padStart(2, '0');
+
+            // Eğer saat öğlen 12'yi geçmişse ve dünün arşivi yoksa OTOMATİK ARŞİVLE
+            if (now.getHours() >= 12) {
+                const yesterdayArchiveExists = globalArchives.some(a => a.id === yesterdayStr);
+                
+                if (!yesterdayArchiveExists) {
+                    console.log("Dünün arşivi eksik ve saat 12'yi geçti. Otomatik arşivleme başlıyor...");
+                    document.getElementById('loadingState').classList.remove('hidden');
+                    document.getElementById('loadingText').innerText = "Eksik günlerin verileri otomatik arşivleniyor...";
+
+                    // Eksik günleri (atlanan günleri) tespit et ve 0 ile doldur
+                    let missingDates = [];
+                    let lastArchiveDate = null;
+                    if (globalArchives.length > 0) {
+                        const latestArc = globalArchives[0]; // Descending olduğu için ilk eleman en yeni tarihtir
+                        const parts = latestArc.id.split('-');
+                        lastArchiveDate = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+                    }
+
+                    if (lastArchiveDate) {
+                        let checkDate = new Date(lastArchiveDate);
+                        checkDate.setDate(checkDate.getDate() + 1); // Son arşivden bir gün sonrası
+                        
+                        while (checkDate < yesterday) {
+                            const dStr = checkDate.getFullYear() + "-" + String(checkDate.getMonth()+1).padStart(2, '0') + "-" + String(checkDate.getDate()).padStart(2, '0');
+                            if (!globalArchives.some(a => a.id === dStr)) {
+                                missingDates.push(new Date(checkDate));
+                            }
+                            checkDate.setDate(checkDate.getDate() + 1);
+                        }
+                    }
+
+                    await processAutoArchive(yesterday, missingDates);
+                }
+            }
+        }
+
+        async function processAutoArchive(yesterdayDate, missingDates) {
+            const batch = currentUser ? writeBatch(db) : null;
+            
+            // 1. Dünden önceki eksik günler için "0" okuma olarak arşiv oluştur
+            for (let missingDate of missingDates) {
+                const mStr = missingDate.getFullYear() + "-" + String(missingDate.getMonth()+1).padStart(2, '0') + "-" + String(missingDate.getDate()).padStart(2, '0');
+                const zeroMembersData = globalMembers.map(m => ({ id: m.id, name: m.name, read: 0 }));
+                const missingArchiveData = { date: missingDate.toISOString(), target: globalSettings.dailyTarget || 15, members: zeroMembersData };
+                
+                if (isLocalMode) {
+                    if (!globalArchives.some(a => a.id === mStr)) {
+                        globalArchives.push({ id: mStr, ...missingArchiveData });
+                    }
+                } else if (currentUser) {
+                    const arcRef = doc(db, 'artifacts', appId, 'public', 'data', 'archives', mStr);
+                    batch.set(arcRef, missingArchiveData);
+                }
+            }
+
+            // 2. Dün için gerçek verilerle arşiv oluştur
+            const yesterdayStr = yesterdayDate.getFullYear() + "-" + String(yesterdayDate.getMonth()+1).padStart(2, '0') + "-" + String(yesterdayDate.getDate()).padStart(2, '0');
+            let yesterdayMembersData = globalMembers.map(m => {
+                const currentRead = m.dailyReadPages !== undefined ? m.dailyReadPages : 0;
+                return { id: m.id, name: m.name, read: currentRead };
+            });
+
+            const yesterdayArchiveData = { date: yesterdayDate.toISOString(), target: globalSettings.dailyTarget || 15, members: yesterdayMembersData };
+
+            if (isLocalMode) {
+                if (!globalArchives.some(a => a.id === yesterdayStr)) {
+                    globalArchives.push({ id: yesterdayStr, ...yesterdayArchiveData });
+                }
+                globalMembers.forEach(m => { m.dailyReadPages = 0; m.weeklyReadPages = 0; });
+                saveLocalData();
+            } else if(currentUser) {
+                try {
+                    const archiveRef = doc(db, 'artifacts', appId, 'public', 'data', 'archives', yesterdayStr);
+                    batch.set(archiveRef, yesterdayArchiveData);
+                    
+                    globalMembers.forEach(m => {
+                        const memberRef = doc(db, 'artifacts', appId, 'public', 'data', 'members', m.id);
+                        batch.update(memberRef, { dailyReadPages: 0, weeklyReadPages: 0 });
+                    });
+                    
+                    await batch.commit();
+                } catch(e) { console.error("Otomatik arşivleme hatası:", e); }
+            }
+            showToast(`Eksik arşivler tamamlandı ve sayaçlar sıfırlandı.`);
+            document.getElementById('loadingState').classList.add('hidden');
+        }
+
+        // --- GÖRÜNÜM KONTROLÜ ---
+        window.setView = function(view, memberId = null) {
+            currentView = view;
+            if (memberId) selectedMemberId = memberId;
+            renderApp();
+        };
+
+        function renderApp() {
+            document.getElementById('loadingState').classList.add('hidden');
+            if(document.getElementById('heroTargetDisplay')) document.getElementById('heroTargetDisplay').innerText = `✨ Günlük Hedef: ${globalSettings.dailyTarget || 15} Sayfa`;
+
+            document.getElementById('viewDashboard').classList.add('hidden');
+            document.getElementById('viewMemberDetail').classList.add('hidden');
+            document.getElementById('viewReports').classList.add('hidden');
+            document.getElementById('backBtn').classList.remove('hidden');
+
+            if (currentView === 'dashboard') {
+                document.getElementById('viewDashboard').classList.remove('hidden');
+                document.getElementById('backBtn').classList.add('hidden');
+                renderDashboard();
+            } else if (currentView === 'memberDetail') {
+                document.getElementById('viewMemberDetail').classList.remove('hidden');
+                renderMemberDetail();
+            } else if (currentView === 'reports') {
+                document.getElementById('viewReports').classList.remove('hidden');
+                renderReports();
+            }
+        }
+
+        function renderDashboard() {
+            document.getElementById('dashTotalMembers').innerText = globalMembers.length;
+            
+            let totalPagesRead = 0;
+            globalBooks.forEach(b => { totalPagesRead += parseInt(b.currentPage || 0); });
+            
+            const formattedTotal = totalPagesRead.toLocaleString('tr-TR');
+            document.getElementById('dashTotalPages').innerText = formattedTotal;
+            if(document.getElementById('heroTotalPages')) document.getElementById('heroTotalPages').innerText = formattedTotal;
+
+            const membersGrid = document.getElementById('membersGrid');
+            membersGrid.innerHTML = '';
+
+            globalMembers.forEach(member => {
+                const memberBooks = globalBooks.filter(b => b.memberId === member.id);
+                const activeBooks = memberBooks.filter(b => b.status === 'reading').sort((a, b) => (a.order || 0) - (b.order || 0));
+                const activeBook = activeBooks[0]; 
+                
+                let activeBookHtml = `<p class="text-sm text-slate-400 italic">Şu an okuduğu kitap yok</p>`;
+                if (activeBook) {
+                    const percent = Math.round((activeBook.currentPage / activeBook.totalPages) * 100) || 0;
+                    activeBookHtml = `
+                        <p class="text-sm font-medium text-slate-800 truncate" title="${activeBook.title}">${activeBook.title}</p>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1.5">
+                            <div class="bg-primary-500 h-1.5 rounded-full" style="width: ${percent}%"></div>
+                        </div>
+                    `;
+                }
+
+                // GÜNLÜK HEDEF HESAPLAMA
+                const dailyRead = member.dailyReadPages !== undefined ? member.dailyReadPages : (member.weeklyReadPages || 0);
+                const target = globalSettings.dailyTarget || 15;
+                const targetPercent = Math.min((dailyRead / target) * 100, 100);
+                const isTargetMet = dailyRead >= target;
+                const barColor = isTargetMet ? 'bg-green-500' : 'bg-primary-500';
+
+                membersGrid.innerHTML += `
+                    <div onclick="window.setView('memberDetail', '${member.id}')" class="glass-card p-5 cursor-pointer hover:-translate-y-1 transition-transform duration-200 group flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-4 mb-4">
+                                <div class="w-12 h-12 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center text-xl font-bold">
+                                    ${member.name.charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 group-hover:text-primary-600 transition-colors">${member.name}</h3>
+                                </div>
+                            </div>
+                            <div class="bg-slate-50 rounded-lg p-3 border border-slate-100 mb-3">
+                                <p class="text-xs text-slate-500 mb-1 font-medium">Şu An Okuyor:</p>
+                                ${activeBookHtml}
+                            </div>
+                        </div>
+                        
+                        <!-- Günlük Hedef Barı -->
+                        <div class="pt-3 border-t border-slate-100">
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-slate-500 font-medium">Bugün Okunan</span>
+                                <span class="font-bold ${isTargetMet ? 'text-green-600' : 'text-primary-600'}">${dailyRead} / ${target}</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                <div class="${barColor} h-2 rounded-full transition-all duration-500" style="width: ${targetPercent}%"></div>
+                            </div>
+                            ${isTargetMet ? '<p class="text-[10px] text-green-600 font-bold mt-1 text-center">🎉 Hedefe Ulaşıldı!</p>' : ''}
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (globalMembers.length === 0) membersGrid.innerHTML = `<div class="col-span-full py-8 text-center text-slate-500">Henüz ekip üyesi eklenmedi.</div>`;
+            updateChart();
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            const labels = []; const data = [];
+            globalMembers.forEach(m => {
+                labels.push(m.name.split(' ')[0]); 
+                const pages = globalBooks.filter(b => b.memberId === m.id).reduce((sum, b) => sum + parseInt(b.currentPage || 0), 0);
+                data.push(pages);
+            });
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, { type: 'bar', data: { labels, datasets: [{ label: 'Okunan Toplam Sayfa', data, backgroundColor: 'rgba(16, 185, 129, 0.8)', borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+        }
+
+        function renderMemberDetail() {
+            const member = globalMembers.find(m => m.id === selectedMemberId);
+            if (!member) return window.setView('dashboard');
+
+            const memberBooks = globalBooks.filter(b => b.memberId === member.id);
+            const activeBooks = memberBooks.filter(b => b.status === 'reading').sort((a, b) => (a.order || 0) - (b.order || 0));
+            const readBooks = memberBooks.filter(b => b.status === 'read');
+
+            document.getElementById('detailAvatar').innerText = member.name.charAt(0).toUpperCase();
+            document.getElementById('detailName').innerText = member.name;
+            document.getElementById('detailStatRead').innerText = readBooks.length;
+            document.getElementById('detailStatPages').innerText = memberBooks.reduce((sum, b) => sum + parseInt(b.currentPage || 0), 0);
+
+            const activeGrid = document.getElementById('activeBooksGrid');
+            activeGrid.innerHTML = '';
+            if (activeBooks.length === 0) {
+                activeGrid.innerHTML = `<p class="text-slate-400 text-sm py-4">Aktif kitap yok.</p>`;
+            } else {
+                activeBooks.forEach(book => {
+                    const percent = Math.min(Math.round((book.currentPage / book.totalPages) * 100), 100);
+                    activeGrid.innerHTML += `
+                        <div class="glass-card p-5 border-l-4 border-l-amber-500 bg-white" data-id="${book.id}">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="flex items-start gap-3">
+                                    <div class="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 drag-handle mt-1" title="Sürükle"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg></div>
+                                    <div><h4 class="font-bold text-lg text-slate-800">${book.title}</h4><p class="text-sm text-slate-500">${book.author}</p></div>
+                                </div>
+                                <div class="flex gap-2 shrink-0">
+                                    <button onclick="window.deleteBook('${book.id}')" class="text-slate-400 hover:text-red-500 p-1" title="Kitabı Sil"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                                    <button onclick="window.openEditBookModal('${book.id}')" class="text-slate-400 hover:text-primary-600 p-1" title="Düzenle"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                                    <button onclick="window.openProgressModal('${book.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-700 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">İlerleme Gir</button>
+                                </div>
+                            </div>
+                            <div class="mt-4 pl-8">
+                                <div class="flex justify-between text-xs text-slate-500 mb-1 font-medium"><span>Sayfa ${book.currentPage} / ${book.totalPages}</span><span>%${percent}</span></div>
+                                <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="bg-amber-500 h-2.5 rounded-full progress-bar-striped" style="width: ${percent}%"></div></div>
+                            </div>
+                        </div>
+                    `;
+                });
+                setTimeout(() => {
+                    const grid = document.getElementById('activeBooksGrid');
+                    if (grid) {
+                        if (sortableInstance) sortableInstance.destroy();
+                        sortableInstance = new Sortable(grid, { handle: '.drag-handle', animation: 150, ghostClass: 'opacity-50', onEnd: function (evt) {
+                                const items = Array.from(evt.to.children);
+                                const updates = items.map((item, index) => ({ id: item.getAttribute('data-id'), order: index }));
+                                window.updateBooksOrder(updates);
+                            }
+                        });
+                    }
+                }, 10);
+            }
+
+            const readGrid = document.getElementById('readBooksGrid');
+            readGrid.innerHTML = '';
+            if (readBooks.length === 0) {
+                readGrid.innerHTML = `<p class="text-slate-400 text-sm py-4 col-span-full">Bitirilen kitap yok.</p>`;
+            } else {
+                readBooks.forEach(book => {
+                    readGrid.innerHTML += `
+                        <div class="glass-card p-4 flex items-center gap-4 bg-slate-50/50">
+                            <div class="w-10 h-14 bg-slate-200 rounded flex-shrink-0 flex items-center justify-center"><svg class="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"></path></svg></div>
+                            <div class="flex-grow">
+                                <div class="flex items-center gap-2">
+                                    <h4 class="font-bold text-slate-800 text-sm line-clamp-1">${book.title}</h4>
+                                    <button onclick="window.openEditBookModal('${book.id}')" class="text-slate-400 hover:text-primary-600" title="Düzenle"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                                    <button onclick="window.deleteBook('${book.id}')" class="text-slate-400 hover:text-red-500" title="Sil"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                                </div>
+                                <p class="text-xs text-slate-500">${book.author}</p>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            const ctx = document.getElementById('memberChart').getContext('2d');
+            const labels = []; const readData = []; const remainingData = [];
+            memberBooks.forEach(b => {
+                labels.push(b.title.length > 15 ? b.title.substring(0, 15) + '...' : b.title);
+                const current = parseInt(b.currentPage || 0); const total = parseInt(b.totalPages || 1);
+                readData.push(current); remainingData.push(total - current);
+            });
+            if (memberDetailChart) memberDetailChart.destroy();
+            memberDetailChart = new Chart(ctx, { type: 'bar', data: { labels, datasets: [ { label: 'Okunan', data: readData, backgroundColor: '#10b981', borderRadius: 4 }, { label: 'Kalan', data: remainingData, backgroundColor: '#e2e8f0', borderRadius: 4 } ]}, options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } } });
+        }
+
+        // --- YENİ: RAPORLAR VE ANALİZ SAYFASI ---
+        function renderReports() {
+            const filterDropdown = document.getElementById('reportTimeFilter');
+            const filterType = filterDropdown ? filterDropdown.value : 'all';
+
+            if(!globalArchives || globalArchives.length === 0) {
+                document.getElementById('reportTotalDays').innerText = "0";
+                document.getElementById('reportTotalPages').innerText = "0";
+                document.getElementById('reportAvgPages').innerText = "0";
+                document.getElementById('reportLeaderName').innerText = "Veri Yok";
+                if(repMembersChart) repMembersChart.destroy();
+                if(repTrendChart) repTrendChart.destroy();
+                return;
+            }
+
+            let totalPages = 0;
+            let memberTotals = {}; 
+            let dailyTotals = []; 
+
+            // Arşivleri yeniden eskiye sıralı kopyala
+            const sortedArchives = [...globalArchives].sort((a, b) => a.id.localeCompare(b.id));
+
+            // Filtreleme Mantığı
+            const filteredArchives = sortedArchives.filter(arc => {
+                if (filterType === 'all') return true;
+                
+                const parts = arc.id.split('-');
+                const arcDate = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+                const today = new Date();
+                today.setHours(0,0,0,0);
+
+                const diffTime = Math.abs(today - arcDate);
+                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+                if (filterType === 'daily') {
+                    return arc.id === sortedArchives[sortedArchives.length - 1].id;
+                } else if (filterType === 'weekly') {
+                    return diffDays <= 7;
+                } else if (filterType === 'monthly') {
+                    return diffDays <= 30;
+                } else if (filterType === 'yearly') {
+                    return arcDate.getFullYear() === today.getFullYear();
+                }
+                return true;
+            });
+
+            if(filteredArchives.length === 0) {
+                document.getElementById('reportTotalDays').innerText = "0";
+                document.getElementById('reportTotalPages').innerText = "0";
+                document.getElementById('reportAvgPages').innerText = "0";
+                document.getElementById('reportLeaderName').innerText = "-";
+                if(repMembersChart) repMembersChart.destroy();
+                if(repTrendChart) repTrendChart.destroy();
+                return;
+            }
+
+            filteredArchives.forEach(arc => {
+                let dayTotal = 0;
+                (arc.members || []).forEach(m => {
+                    const read = parseInt(m.read || 0);
+                    dayTotal += read;
+                    totalPages += read;
+                    
+                    if(!memberTotals[m.id]) memberTotals[m.id] = { name: m.name || 'Bilinmiyor', total: 0 };
+                    memberTotals[m.id].total += read;
+                });
+                
+                // Tarihi güvenli oluştur
+                const parts = arc.id.split('-');
+                const dObj = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+                const shortDate = dObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+                dailyTotals.push({ date: shortDate, total: dayTotal });
+            });
+
+            const daysCount = filteredArchives.length;
+            const avgPages = Math.round(totalPages / daysCount) || 0;
+
+            let leaderName = "-";
+            let maxRead = -1;
+            for(let id in memberTotals) {
+                if(memberTotals[id].total > maxRead) {
+                    maxRead = memberTotals[id].total;
+                    leaderName = memberTotals[id].name;
+                }
+            }
+
+            document.getElementById('reportTotalDays').innerText = daysCount;
+            document.getElementById('reportTotalPages').innerText = totalPages.toLocaleString('tr-TR');
+            document.getElementById('reportAvgPages').innerText = avgPages.toLocaleString('tr-TR');
+            document.getElementById('reportLeaderName').innerText = leaderName !== "-" ? leaderName.split(' ')[0] : "-";
+
+            // Grafikleri Çiz
+            try {
+                const memberLabels = []; const memberData = [];
+                const sortedMemberTotals = Object.values(memberTotals).sort((a,b) => b.total - a.total);
+                sortedMemberTotals.forEach(m => { memberLabels.push(m.name.split(' ')[0]); memberData.push(m.total); });
+
+                const ctxMembers = document.getElementById('reportMembersChart');
+                if(ctxMembers) {
+                    if(repMembersChart) repMembersChart.destroy();
+                    repMembersChart = new Chart(ctxMembers.getContext('2d'), {
+                        type: 'bar',
+                        data: { labels: memberLabels, datasets: [{ label: 'Arşivden Toplam Okuma', data: memberData, backgroundColor: '#3b82f6', borderRadius: 4 }] },
+                        options: { responsive: true, maintainAspectRatio: false, plugins:{legend:{display:false}} }
+                    });
+                }
+
+                const trendLabels = dailyTotals.map(d => d.date);
+                const trendData = dailyTotals.map(d => d.total);
+                const ctxTrend = document.getElementById('reportTrendChart');
+                if(ctxTrend) {
+                    if(repTrendChart) repTrendChart.destroy();
+                    repTrendChart = new Chart(ctxTrend.getContext('2d'), {
+                        type: 'line',
+                        data: { labels: trendLabels, datasets: [{ label: 'Ekip Toplamı', data: trendData, borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)', borderWidth: 3, fill: true, tension: 0.3, pointBackgroundColor: '#f59e0b' }] },
+                        options: { responsive: true, maintainAspectRatio: false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
+                    });
+                }
+            } catch (error) {
+                console.error("Grafik çizilirken hata oluştu:", error);
+            }
+        }
+        window.renderReports = renderReports;
+
+        // --- VERİ İŞLEMLERİ ---
+        window.addMember = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('memberName').value.trim();
+            if (!name) return;
+            const id = Date.now().toString();
+            const memberData = { name, dailyReadPages: 0, createdAt: new Date().toISOString() };
+
+            if (isLocalMode) { globalMembers.push({ id, ...memberData }); saveLocalData(); window.closeModal('memberModal'); showToast('Üye eklendi!'); return; }
+            if (!currentUser) return;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', id), memberData);
+            document.getElementById('memberName').value = ''; window.closeModal('memberModal'); showToast('Üye eklendi!');
+        };
+
+        window.addBook = async function(e) {
+            e.preventDefault();
+            if (!selectedMemberId) return;
+
+            const title = document.getElementById('newBookTitle').value.trim();
+            const author = document.getElementById('newBookAuthor').value.trim();
+            const totalPages = parseInt(document.getElementById('newBookPages').value);
+            const status = document.getElementById('newBookStatus').value;
+            let currentPage = parseInt(document.getElementById('newBookCurrentPage').value) || 0;
+            
+            if (status === 'read') currentPage = totalPages;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const id = Date.now().toString();
+            const bookData = { memberId: selectedMemberId, title, author, totalPages, status, currentPage, order: Date.now() };
+
+            if (isLocalMode) { globalBooks.push({ id, ...bookData }); saveLocalData(); window.closeModal('bookModal'); showToast('Kitap eklendi!'); return; }
+            if (!currentUser) return;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'books', id), bookData);
+            e.target.reset(); window.closeModal('bookModal'); showToast('Kitap eklendi!');
+        };
+
+        window.deleteBook = async function(bookId) {
+            if (!confirm('Bu kitabı silmek istediğinize emin misiniz?')) return;
+            if (isLocalMode) { globalBooks = globalBooks.filter(b => b.id !== bookId); saveLocalData(); showToast('Silindi!'); return; }
+            if (!currentUser) return;
+            try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'books', bookId)); showToast('Silindi!'); } catch (e) {}
+        };
+
+        window.updateBooksOrder = async function(updates) {
+            if (isLocalMode) { updates.forEach(u => { const idx = globalBooks.findIndex(b => b.id === u.id); if (idx > -1) globalBooks[idx].order = u.order; }); saveLocalData(); return; }
+            if (!currentUser) return;
+            try { const p = updates.map(u => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'books', u.id), { order: u.order })); await Promise.all(p); } catch (e) {}
+        };
+
+        // GÜNLÜK İLERLEME VE DÜZELTME
+        window.openProgressModal = function(bookId) {
+            const book = globalBooks.find(b => b.id === bookId);
+            if (!book) return;
+            document.getElementById('progressBookName').innerText = book.title;
+            document.getElementById('displayTotalPages').innerText = book.totalPages;
+            document.getElementById('progressBookId').value = book.id;
+            document.getElementById('progressTotalPages').value = book.totalPages;
+            
+            const pageInput = document.getElementById('currentReadingPage');
+            pageInput.value = book.currentPage || 0;
+            pageInput.max = book.totalPages; 
+            window.showModal('progressModal');
+        };
+
+        window.saveProgress = async function(e) {
+            e.preventDefault();
+            const bookId = document.getElementById('progressBookId').value;
+            const totalPages = parseInt(document.getElementById('progressTotalPages').value);
+            let newPage = parseInt(document.getElementById('currentReadingPage').value);
+            
+            if (newPage > totalPages) newPage = totalPages;
+            if (newPage < 0) newPage = 0;
+            let newStatus = newPage >= totalPages ? 'read' : 'reading';
+
+            const book = globalBooks.find(b => b.id === bookId);
+            const oldPage = book.currentPage || 0;
+            const pagesReadDifference = newPage - oldPage;
+            
+            if (isLocalMode) {
+                const bIndex = globalBooks.findIndex(b => b.id === bookId);
+                globalBooks[bIndex].currentPage = newPage; globalBooks[bIndex].status = newStatus;
+                
+                const mIndex = globalMembers.findIndex(m => m.id === book.memberId);
+                let currentDaily = globalMembers[mIndex].dailyReadPages !== undefined ? globalMembers[mIndex].dailyReadPages : (globalMembers[mIndex].weeklyReadPages || 0);
+                let updatedDaily = currentDaily + pagesReadDifference;
+                if (updatedDaily < 0) updatedDaily = 0; 
+                globalMembers[mIndex].dailyReadPages = updatedDaily;
+                saveLocalData(); window.closeModal('progressModal'); showToast('Kaydedildi!'); return;
+            }
+
+            if (!currentUser) return;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'books', bookId), { currentPage: newPage, status: newStatus }, { merge: true });
+            
+            const member = globalMembers.find(m => m.id === book.memberId);
+            let currentDaily = member.dailyReadPages !== undefined ? member.dailyReadPages : (member.weeklyReadPages || 0);
+            let updatedDaily = currentDaily + pagesReadDifference;
+            if (updatedDaily < 0) updatedDaily = 0;
+
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', book.memberId), { dailyReadPages: updatedDaily });
+            window.closeModal('progressModal'); showToast(newStatus === 'read' ? 'Tebrikler! 🎉' : 'Kaydedildi!');
+        };
+
+        // --- AYARLAR VE MANUEL GÜN SONU ---
+        window.openSettingsModal = function() {
+            document.getElementById('settingDailyTarget').value = globalSettings.dailyTarget || 15;
+            window.showModal('settingsModal');
+        };
+
+        window.saveGlobalSettings = async function(e) {
+            e.preventDefault();
+            const newTarget = parseInt(document.getElementById('settingDailyTarget').value);
+            if (isLocalMode) { globalSettings.dailyTarget = newTarget; saveLocalData(); window.closeModal('settingsModal'); showToast('Ayarlar kaydedildi!'); return; }
+            if(!currentUser) return;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), { dailyTarget: newTarget }, { merge: true });
+            window.closeModal('settingsModal'); showToast('Ayarlar kaydedildi!');
+        };
+
+        let resetConfirmMode = false;
+        window.confirmResetDay = async function(dateOverride = null) {
+            const btn = document.getElementById('resetDayBtn');
+            if(!resetConfirmMode) {
+                btn.innerText = "Emin misiniz? (Tekrar Tıklayın)";
+                btn.classList.replace('bg-red-100', 'bg-red-500'); btn.classList.replace('text-red-700', 'text-white');
+                resetConfirmMode = true;
+                setTimeout(() => { resetConfirmMode = false; btn.innerText = "Şimdi Günü Bitir ve Sıfırla"; btn.classList.replace('bg-red-500', 'bg-red-100'); btn.classList.replace('text-white', 'text-red-700'); }, 3000);
+            } else {
+                resetConfirmMode = false; btn.innerText = "Arşivleniyor...";
+
+                const now = dateOverride || new Date();
+                const todayStr = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2, '0') + "-" + String(now.getDate()).padStart(2, '0');
+                const existingArchive = globalArchives.find(a => a.id === todayStr);
+                
+                let membersData = globalMembers.map(m => {
+                    // Veri girilmemişse (undefined) 0 alıyoruz.
+                    const currentRead = m.dailyReadPages !== undefined ? m.dailyReadPages : 0;
+                    let existingRead = 0;
+                    if (existingArchive) { const em = existingArchive.members.find(x => x.id === m.id); if (em) existingRead = em.read; }
+                    return { id: m.id, name: m.name, read: existingRead + currentRead };
+                });
+
+                const archiveData = { date: existingArchive ? existingArchive.date : now.toISOString(), target: globalSettings.dailyTarget || 15, members: membersData };
+                
+                if (isLocalMode) {
+                    if (existingArchive) { const idx = globalArchives.findIndex(a => a.id === todayStr); globalArchives[idx] = { id: todayStr, ...archiveData }; } 
+                    else { globalArchives.push({ id: todayStr, ...archiveData }); }
+                    globalMembers.forEach(m => { m.dailyReadPages = 0; m.weeklyReadPages = 0; });
+                    saveLocalData();
+                } else if(currentUser) {
+                    const batch = writeBatch(db);
+                    const arcRef = doc(db, 'artifacts', appId, 'public', 'data', 'archives', todayStr);
+                    batch.set(arcRef, archiveData);
+                    globalMembers.forEach(m => {
+                        const mRef = doc(db, 'artifacts', appId, 'public', 'data', 'members', m.id);
+                        batch.update(mRef, { dailyReadPages: 0, weeklyReadPages: 0 });
+                    });
+                    await batch.commit();
+                }
+                btn.innerText = "Şimdi Günü Bitir ve Sıfırla"; btn.classList.replace('bg-red-500', 'bg-red-100'); btn.classList.replace('text-white', 'text-red-700');
+                window.closeModal('settingsModal'); showToast("Gün sonu yapıldı! 🚀");
+            }
+        };
+
+        window.openArchiveModal = function() {
+            const content = document.getElementById('archiveContent'); content.innerHTML = '';
+            if (globalArchives.length === 0) {
+                content.innerHTML = '<p class="text-slate-500 text-center py-8">Henüz arşivlenmiş bir gün bulunmuyor.</p>';
+            } else {
+                globalArchives.forEach(arc => {
+                    // Tarihi güvenli gösterelim
+                    const parts = arc.id.split('-');
+                    const d = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+                    const dateStr = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); 
+                    let membersHtml = ''; const sortedMembers = [...arc.members].sort((a, b) => b.read - a.read);
+                    sortedMembers.forEach(m => {
+                        const isTargetMet = m.read >= arc.target;
+                        membersHtml += `<div class="flex justify-between items-center py-2 border-b border-slate-100 last:border-0"><span class="font-medium text-slate-700">${m.name}</span><span class="text-sm font-bold ${isTargetMet ? 'text-green-600' : 'text-slate-500'}">${m.read} / ${arc.target}</span></div>`;
+                    });
+
+                    content.innerHTML += `
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+                            <div class="flex justify-between items-center mb-3 border-b pb-2">
+                                <div class="flex items-center gap-3">
+                                    <h4 class="font-bold text-slate-800 text-lg">${dateStr}</h4>
+                                    <div class="flex gap-1">
+                                        <button onclick="window.openEditArchiveModal('${arc.id}')" class="text-slate-400 hover:text-primary-600 p-1 bg-white rounded shadow-sm border border-slate-200" title="Düzenle"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                                        <button onclick="window.deleteArchive('${arc.id}')" class="text-slate-400 hover:text-red-500 p-1 bg-white rounded shadow-sm border border-slate-200" title="Sil"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                                    </div>
+                                </div>
+                                <span class="bg-primary-100 text-primary-700 text-xs font-bold px-2 py-1 rounded">Hedef: ${arc.target} Sayfa</span>
+                            </div>
+                            <div class="bg-white rounded-lg p-3 border border-slate-100">${membersHtml}</div>
+                        </div>
+                    `;
+                });
+            }
+            window.showModal('archiveModal');
+        };
+
+        // --- ARŞİV DÜZENLEME & SİLME ---
+        window.openEditArchiveModal = function(archiveId) {
+            const arc = globalArchives.find(a => a.id === archiveId); if (!arc) return;
+            document.getElementById('editArchiveId').value = arc.id; document.getElementById('editArchiveTarget').value = arc.target;
+            const container = document.getElementById('editArchiveMembersList'); container.innerHTML = '';
+            
+            // Veritabanındaki güncel üyelerle arşivi birleştir, arşivde olmayanlar (yani o gün 0 okuyanlar) da listede çıksın.
+            globalMembers.forEach(m => {
+                const arcMember = arc.members.find(x => x.id === m.id);
+                const readVal = arcMember ? arcMember.read : 0;
+                
+                container.innerHTML += `
+                    <div class="flex items-center justify-between gap-4 p-2 bg-slate-50 rounded border border-slate-100">
+                        <label class="text-sm font-medium text-slate-700 truncate w-1/2">${m.name}</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" data-member-id="${m.id}" data-member-name="${m.name}" value="${readVal}" min="0" class="w-20 px-2 py-1 bg-white border border-slate-200 rounded outline-none focus:ring-2 focus:ring-primary-500 archive-member-input text-center font-bold">
+                            <span class="text-xs text-slate-400">Sayfa</span>
+                        </div>
+                    </div>
+                `;
+            });
+            window.showModal('editArchiveModal');
+        };
+
+        window.saveArchiveEdit = async function(e) {
+            e.preventDefault();
+            const archiveId = document.getElementById('editArchiveId').value;
+            const newTarget = parseInt(document.getElementById('editArchiveTarget').value) || 15;
+            
+            const inputs = document.querySelectorAll('.archive-member-input');
+            const updatedMembers = Array.from(inputs).map(input => ({ id: input.getAttribute('data-member-id'), name: input.getAttribute('data-member-name'), read: parseInt(input.value) || 0 }));
+
+            if (isLocalMode) {
+                const idx = globalArchives.findIndex(a => a.id === archiveId);
+                if(idx > -1) { globalArchives[idx].target = newTarget; globalArchives[idx].members = updatedMembers; saveLocalData(); }
+                window.closeModal('editArchiveModal'); showToast('Güncellendi!'); window.openArchiveModal(); return;
+            }
+
+            if (!currentUser) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'archives', archiveId), { target: newTarget, members: updatedMembers });
+            window.closeModal('editArchiveModal'); showToast('Güncellendi!'); window.openArchiveModal(); 
+        };
+
+        window.deleteArchive = async function(archiveId) {
+            if (!confirm('Silmek istediğinize emin misiniz?')) return;
+            if (isLocalMode) { globalArchives = globalArchives.filter(a => a.id !== archiveId); saveLocalData(); window.openArchiveModal(); showToast('Silindi!'); return; }
+            if (!currentUser) return;
+            try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'archives', archiveId)); window.openArchiveModal(); showToast('Silindi!'); } catch (e) {}
+        };
+
+        // --- DÜZENLEME (KİŞİ / KİTAP) ---
+        window.openEditMemberModal = function() {
+            const member = globalMembers.find(m => m.id === selectedMemberId); if (!member) return;
+            document.getElementById('editMemberId').value = member.id; document.getElementById('editMemberName').value = member.name;
+            window.showModal('editMemberModal');
+        };
+
+        window.updateMember = async function(e) {
+            e.preventDefault(); const id = document.getElementById('editMemberId').value; const newName = document.getElementById('editMemberName').value.trim();
+            if (isLocalMode) { const mIndex = globalMembers.findIndex(m => m.id === id); globalMembers[mIndex].name = newName; saveLocalData(); window.closeModal('editMemberModal'); return; }
+            if (!currentUser) return; await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', id), { name: newName }); window.closeModal('editMemberModal');
+        };
+
+        window.openEditBookModal = function(bookId) {
+            const book = globalBooks.find(b => b.id === bookId);
+            document.getElementById('editBookId').value = book.id; document.getElementById('editBookTitle').value = book.title;
+            document.getElementById('editBookAuthor').value = book.author; document.getElementById('editBookPages').value = book.totalPages;
+            document.getElementById('editBookCurrentPage').value = book.currentPage || 0; document.getElementById('editBookStatus').value = book.status;
+            window.showModal('editBookModal');
+        };
+
+        window.updateBook = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('editBookId').value; const title = document.getElementById('editBookTitle').value.trim();
+            const author = document.getElementById('editBookAuthor').value.trim(); const totalPages = parseInt(document.getElementById('editBookPages').value);
+            const status = document.getElementById('editBookStatus').value; let currentPage = parseInt(document.getElementById('editBookCurrentPage').value) || 0;
+            if (status === 'read') currentPage = totalPages; if (currentPage > totalPages) currentPage = totalPages;
+
+            if (isLocalMode) {
+                const bIndex = globalBooks.findIndex(b => b.id === id); globalBooks[bIndex].title = title; globalBooks[bIndex].author = author; 
+                globalBooks[bIndex].totalPages = totalPages; globalBooks[bIndex].status = status; globalBooks[bIndex].currentPage = currentPage;
+                saveLocalData(); window.closeModal('editBookModal'); showToast('Güncellendi!'); return;
+            }
+            if (!currentUser) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'books', id), { title, author, totalPages, status, currentPage });
+            window.closeModal('editBookModal'); showToast('Güncellendi!');
+        };
+
+        window.showModal = function(id) { const modal = document.getElementById(id); const content = modal.children[0]; modal.classList.remove('hidden'); void modal.offsetWidth; modal.classList.remove('opacity-0'); content.classList.remove('scale-95'); };
+        window.closeModal = function(id) { const modal = document.getElementById(id); const content = modal.children[0]; modal.classList.add('opacity-0'); content.classList.add('scale-95'); setTimeout(() => { modal.classList.add('hidden'); }, 200); };
+        function showToast(msg) { const toast = document.getElementById('toast'); document.getElementById('toastMsg').innerText = msg; toast.classList.remove('translate-y-20', 'opacity-0'); setTimeout(() => { toast.classList.add('translate-y-20', 'opacity-0'); }, 3000); }
+    </script>
+</body>
+</html>
